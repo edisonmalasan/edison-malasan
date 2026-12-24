@@ -210,6 +210,13 @@ iframe {
   line-height: 1.18;
 }
 @media (prefers-reduced-motion: reduce) {
+  dialog::before {
+    transition: opacity 100ms ease;
+  }
+  dialog:not([open]) {
+    /* Keep the surface visible until its reduced-motion fade completes. */
+    transition: visibility 0s 100ms !important;
+  }
   dialog:not([open]) .surface {
     transform: none;
   }

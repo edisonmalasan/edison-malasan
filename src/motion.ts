@@ -5,8 +5,8 @@ export const range = (n: number, a: number, b: number) => clamp((n - a) / (b - a
 export const smooth = (p: number) => p * p * (3 - 2 * p)
 
 type Frame = { top: number; height: number; screen: number; velocity: number; still: boolean }
-type Scene = { node: HTMLElement; paint: (frame: Frame) => void }
-const scenes = new Set<Scene>()
+type Scene = { node: HTMLElement; paint: (frame: Frame) => void; frame: Frame }
+const scenes: Scene[] = []
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
 let request = 0,
   previousY = 0,
@@ -25,14 +25,19 @@ function draw(now: number) {
   previousTime = now
   previousY = y
   const screen = window.innerHeight
-  const frames = Array.from(scenes, (scene) => ({
-    scene,
-    rect: scene.node.getBoundingClientRect(),
-  }))
-  for (const { scene, rect } of frames) {
-    const { top, height } = rect
-    if (top > screen + 80 || top + height < -80) continue
-    scene.paint({ top, height, screen, velocity, still: reduce.matches })
+  for (let i = 0; i < scenes.length; i++) {
+    const { node, frame } = scenes[i]
+    const rect = node.getBoundingClientRect()
+    frame.top = rect.top
+    frame.height = rect.height
+    frame.screen = screen
+    frame.velocity = velocity
+    frame.still = reduce.matches
+  }
+  for (let i = 0; i < scenes.length; i++) {
+    const { frame, paint } = scenes[i]
+    if (frame.top > screen + 80 || frame.top + frame.height < -80) continue
+    paint(frame)
   }
   if (velocity && !reduce.matches) schedule()
 }
@@ -42,19 +47,20 @@ export function schedule() {
 const resize = new ResizeObserver(schedule)
 
 export function attach(node: HTMLElement, paint: Scene['paint']) {
-  const scene = { node, paint }
-  if (!scenes.size) {
+  const scene = { node, paint, frame: { top: 0, height: 0, screen: 0, velocity: 0, still: false } }
+  if (!scenes.length) {
     previousY = window.scrollY
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     reduce.addEventListener('change', schedule)
     resize.observe(document.body)
   }
-  scenes.add(scene)
+  scenes.push(scene)
   schedule()
   return () => {
-    scenes.delete(scene)
-    if (!scenes.size) {
+    const index = scenes.indexOf(scene)
+    if (index !== -1) scenes.splice(index, 1)
+    if (!scenes.length) {
       cancelAnimationFrame(request)
       request = 0
       resize.disconnect()

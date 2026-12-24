@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { Arrow, Globe, Star } from './Marks'
 import { attach, clamp, range, smooth, schedule } from './motion'
-import { formNames, mixPlate, pathData, plates } from './print'
+import { createPlateMixer, formNames, initialPaths, pathData } from './print'
 
 const Ribbon = memo(function Ribbon() {
   return (
@@ -15,11 +15,11 @@ const Ribbon = memo(function Ribbon() {
         </linearGradient>
         {['underpass', 'overpass'].map((name, i) => (
           <g key={name} id={'pass' + i}>
-            <path data-plate="" fill="var(--paper)" d={pathData(plates[0][i * 2])} />
+            <path data-plate="" fill="var(--paper)" d={initialPaths[i * 2]} />
             <path
               data-plate=""
               fill={name === 'underpass' ? 'url(#underpass)' : 'var(--signal)'}
-              d={pathData(plates[0][i * 2 + 1])}
+              d={initialPaths[i * 2 + 1]}
             />
           </g>
         ))}
@@ -87,11 +87,9 @@ export default function Opening() {
       artwork.classList.toggle('outside', !entry.isIntersecting)
     })
     observer.observe(artwork)
-    let plate = plates[0],
-      from = plate,
-      target = plate,
-      started = -Infinity,
-      lastMorph = 0
+    const mixer = createPlateMixer()
+    let started: number | null = null
+    let lastMorph = 0
     let h = 0,
       width = 0,
       size = 0,
@@ -111,8 +109,7 @@ export default function Opening() {
     resize.observe(stage)
     resize.observe(artwork)
     player.current = (index) => {
-      from = plate
-      target = plates[index]
+      mixer.select(index)
       started = performance.now()
       schedule()
     }
@@ -121,20 +118,20 @@ export default function Opening() {
       const exit = smooth(range(p, 0, 0.46))
       const track = smooth(range(p, 0.04, 0.55))
       const morph = smooth(range(p, 0.1, 0.55))
-      const t = still ? 1 : clamp((performance.now() - started) / 520)
-      if (t < 1 || plate !== target || lastMorph !== morph) {
-        plate = mixPlate(from, target, smooth(t))
-        const print = mixPlate(plate, plates[4], morph)
-        paths.forEach((path, i) => path.setAttribute('d', pathData(print[i])))
+      if (started !== null || lastMorph !== morph) {
+        const t = still || started === null ? 1 : clamp((performance.now() - started) / 520)
+        const print = mixer.mixPlate(smooth(t), morph)
+        for (let i = 0; i < paths.length; i++) paths[i].setAttribute('d', pathData(print[i]))
         if (t < 1) schedule()
+        else started = null
         lastMorph = morph
       }
       if (still) velocity = 0
-      title.forEach((line, i) => {
+      for (let i = 0; i < title.length; i++) {
         const shift = smooth(range(p, i * 0.04, 0.43 + i * 0.04))
-        line.style.transform =
+        title[i].style.transform =
           'translate3d(' + -105 * shift + '%,0,0) skewX(' + -velocity * (4 + i * 2) + 'deg)'
-      })
+      }
       role.style.opacity = String(1 - range(exit, 0, 0.6))
       deck.style.opacity = dial.style.opacity = scroll.style.opacity = String(1 - range(p, 0, 0.2))
       const targetWidth = Math.min(width * 0.226, h * 0.42)
@@ -153,7 +150,8 @@ export default function Opening() {
         'deg) scale(' +
         scale +
         ')'
-      for (const layer of layers) {
+      for (let i = 0; i < layers.length; i++) {
+        const layer = layers[i]
         layer.style.transform = 'scale(' + lens / targetWidth + ') skewX(' + -velocity * 4 + 'deg)'
         layer.style.opacity = String(range(p, 0.39, 0.54))
       }

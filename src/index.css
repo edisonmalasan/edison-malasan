@@ -66,6 +66,7 @@ nav,
 .explore {
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 button:active,
 a:active {
@@ -139,7 +140,7 @@ nav > *:after {
   transition: transform 0.2s var(--out);
 }
 .round {
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 46%, transparent);
   border-radius: 50%;
   width: clamp(44px, 3.52vw, 58px);
   aspect-ratio: 1;

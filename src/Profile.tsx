@@ -20,7 +20,7 @@ function About({ open }: { open: Open }) {
         <figure>
           <div className="portrait" data-window="">
             <img
-              src="/current-projects/EdisonYellowBG.png"
+              src="/current-projects/EdisonYellowBG.webp"
               width="1206"
               height="1208"
               alt="Edison Malasan"

@@ -159,7 +159,7 @@ ul {
   border-radius: 4px;
 }
 .zoom {
-  transition: transform 0.45s var(--drawer);
+  transition: transform 260ms var(--out);
 }
 .cover-image svg,
 .cover-image img,
@@ -742,8 +742,13 @@ footer {
   .contact-actions {
     padding-block: 30px 56px;
   }
+  .contact-actions > div,
   .email {
-    font-size: 5.6vw;
+    max-width: 100%;
+  }
+  .email {
+    font-size: 5vw;
+    overflow-wrap: anywhere;
   }
   .colophon {
     flex-wrap: wrap;

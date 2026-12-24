@@ -63,23 +63,60 @@ function makePlate(curve: Curve) {
     }).flat(),
   ])
 }
-export const plates = forms.map(makePlate)
-export type Plate = (typeof plates)[number]
+const plates = forms.map(makePlate)
 
-export function mixPlate(from: Plate, to: Plate, p: number): Plate {
-  if (p <= 0) return from
-  if (p >= 1) return to
-  return from.map((part, i) => part.map((n, j) => n + (to[i][j] - n) * p))
+function blend(a: number, b: number, p: number) {
+  return p === 1 ? b : a + (b - a) * p
 }
 
-export function pathData(part: number[]) {
+export function createPlateMixer() {
+  const from = plates[0].map((part) => part.slice())
+  const output = from.map((part) => new Float32Array(part.length))
+  let target = plates[0]
+  let progress = 1
+
+  function select(index: number) {
+    // Capture the last manual pose only on input. A reversal can start mid-morph
+    // without baking the independent scroll position into its starting shape.
+    for (let i = 0; i < from.length; i++) {
+      const start = from[i]
+      const end = target[i]
+      for (let j = 0; j < start.length; j++) start[j] = blend(start[j], end[j], progress)
+    }
+    target = plates[index]
+    progress = 0
+  }
+
+  function mixPlate(t: number, scroll: number) {
+    progress = t
+    for (let i = 0; i < output.length; i++) {
+      const start = from[i]
+      const end = target[i]
+      const lens = plates[4][i]
+      const part = output[i]
+      for (let j = 0; j < part.length; j++) {
+        // Combine both blends before rounding. Integer tenths fit exactly in
+        // Float32, preserving the SVG output even at rounding boundaries.
+        const point = blend(start[j], end[j], t)
+        part[j] = Math.round(blend(point, lens[j], scroll) * 10)
+      }
+    }
+    return output
+  }
+
+  return { select, mixPlate }
+}
+
+export function pathData(part: Float32Array) {
   let d = ''
   const stride = steps * 6 + 2
   for (let i = 0; i < part.length; i += 2) {
     const start = i % stride
     const command = start === 0 ? (i % (stride * 2) === 0 ? 'M' : 'L') : start === 2 ? 'C' : ' '
-    d += command + Math.round(part[i] * 10) / 10 + ' ' + Math.round(part[i + 1] * 10) / 10
+    d += command + part[i] / 10 + ' ' + part[i + 1] / 10
     if ((i + 2) % (stride * 2) === 0) d += 'Z'
   }
   return d
 }
+
+export const initialPaths = createPlateMixer().mixPlate(1, 0).map(pathData)

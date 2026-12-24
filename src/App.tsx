@@ -47,6 +47,7 @@ export default function App() {
     request?.source.focus({ preventScroll: true })
     // The native dialog releases focus and the backdrop immediately. Keep the
     // print in place just long enough for the reverse transition to finish.
+    clearTimeout(clear.current)
     clear.current = window.setTimeout(() => setRequest(null), 300)
   }
 
