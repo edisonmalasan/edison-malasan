@@ -1,110 +1,94 @@
-import { useState } from "react";
-import StickyNav from "@/components/sections/StickyNav";
-import TargetCursor from "@/components/TargetCursor";
-import Hero from "@/components/sections/Hero";
-import About from "@/components/sections/About";
-import TechStack from "@/components/sections/TechStack";
-import { Spotlight } from "@/components/ui/spotlight-new";
-import ClickSpark from "@/components/ClickSpark";
-import CurrentProjectSection from "./components/sections/CurrentProject";
-import ProjectsSection from "./components/sections/Projects";
-import CertificationSection from "./components/sections/Certification";
-import Footer from "./components/sections/Footer";
-import Preloader from "@/components/Preloader";
-import AppointmentModal from "@/components/AppointmentModal";
-import ResumeModal from "@/components/ResumeModal";
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Mark, Arrow } from './Marks'
+import Opening from './Opening'
+import { Work } from './Work'
+import Profile from './Profile'
+import Contact from './Contact'
+import { Viewer, type Open, type Request } from './Viewer'
+import './sections.css'
+import './viewer.css'
 
 export default function App() {
-  const [bg, setBg] = useState({
-    background: "#000000",
-    fill: "#271E37",
-  });
-  const [appointmentOpen, setAppointmentOpen] = useState(false);
-  const [resumeOpen, setResumeOpen] = useState(false);
+  const [request, setRequest] = useState<Request | null>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const menu = useRef<HTMLButtonElement>(null)
+  const clear = useRef(0)
+
+  useLayoutEffect(() => {
+    const compact = matchMedia('(max-width: 780px), (max-aspect-ratio: 1/1)')
+    let headerVisible = true
+    const update = () => menu.current?.toggleAttribute('inert', headerVisible && !compact.matches)
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        headerVisible = entry.intersectionRatio > 0.5
+        update()
+      },
+      { threshold: 0.5 },
+    )
+    compact.addEventListener('change', update)
+    update()
+    observer.observe(document.querySelector('header')!)
+    return () => {
+      compact.removeEventListener('change', update)
+      observer.disconnect()
+      clearTimeout(clear.current)
+    }
+  }, [])
+
+  const open: Open = (content, source) => {
+    clearTimeout(clear.current)
+    source.focus({ preventScroll: true })
+    setRequest({ content, source })
+  }
+  function dismiss() {
+    dialog.current!.close()
+    dialog.current!.setAttribute('inert', '')
+    document.documentElement.style.removeProperty('scrollbar-gutter')
+    request?.source.focus({ preventScroll: true })
+    // The native dialog releases focus and the backdrop immediately. Keep the
+    // print in place just long enough for the reverse transition to finish.
+    clearTimeout(clear.current)
+    clear.current = window.setTimeout(() => setRequest(null), 300)
+  }
 
   return (
     <>
-      <Preloader minDisplayTime={2500} />
-      <ClickSpark
-        sparkColor="#fff"
-        sparkSize={10}
-        sparkRadius={15}
-        sparkCount={8}
-        duration={400}
+      <header id="top">
+        <a href="#top" className="brand" aria-label="Edison Malasan, home">
+          <Mark />
+        </a>
+        <nav aria-label="Portfolio">
+          <a href="#projects">Work</a>
+          <a href="#about">About</a>
+          <a href="#stack">Stack</a>
+          <button aria-haspopup="dialog" onClick={(e) => open('resume', e.currentTarget)}>
+            Résumé
+            <Arrow angle={-45} size={17} />
+          </button>
+        </nav>
+        <a className="pill" href="#contact">
+          Let’s talk
+          <Arrow angle={-45} size={19} />
+        </a>
+      </header>
+      <button
+        ref={menu}
+        className="menu round"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        onClick={(e) => open('menu', e.currentTarget)}
       >
-        {/* Spotlight disabled on mobile/tablet */}
-        <div className="hidden md:block">
-          <Spotlight />
-        </div>
-
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            background: bg.background,
-            zIndex: -1,
-            overflow: "hidden",
-            transition: "background 0.5s ease",
-          }}
-        >
-          <div className="min-h-screen w-full bg-black relative overflow-hidden">
-            <div
-              className="absolute inset-0 z-0 pointer-events-none"
-              style={{
-                background: `
-        radial-gradient(
-          circle at center,
-          rgba(59, 130, 246, 0.12) 0%,
-          rgba(59, 130, 246, 0.06) 20%,
-          rgba(0, 0, 0, 0.0) 60%
-        )
-      `,
-              }}
-            />
-          </div>
-        </div>
-        <TargetCursor
-          spinDuration={3}
-          hideDefaultCursor={true}
-          parallaxOn
-          hoverDuration={0.2}
-        />
-        <StickyNav onOpenAppointment={() => setAppointmentOpen(true)} />
-        <main className="mx-4 sm:mx-8 md:mx-[80px] lg:mx-[140px] px-3 relative z-10 text-white flex flex-col items-center transition-colors duration-500 overflow-x-hidden">
-          {/* Blue Spotlight Background for all sections */}
-          <div
-            className="fixed inset-0 z-0 pointer-events-none"
-            style={{
-              background: `
-                radial-gradient(
-                  circle at center,
-                  rgba(59, 130, 246, 0.12) 0%,
-                  rgba(59, 130, 246, 0.06) 20%,
-                  rgba(0, 0, 0, 0.0) 60%
-                )
-              `,
-            }}
-          />
-          <Hero setBg={setBg} onOpenAppointment={() => setAppointmentOpen(true)} onOpenResume={() => setResumeOpen(true)} />
-          <About />
-          <TechStack />
-          <CurrentProjectSection />
-          <ProjectsSection />
-          <CertificationSection />
-        </main>
-        <Footer />
-        <AppointmentModal
-          isOpen={appointmentOpen}
-          onClose={() => setAppointmentOpen(false)}
-        />
-        <ResumeModal
-          isOpen={resumeOpen}
-          onClose={() => setResumeOpen(false)}
-        />
-      </ClickSpark>
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+          <path stroke="currentColor" strokeWidth="2" d="M1 8H21M1 14H21" />
+        </svg>
+      </button>
+      <main>
+        <Opening />
+        <Work open={open} />
+        <Profile open={open} />
+      </main>
+      <Contact open={open} />
+      <Viewer request={request} dialog={dialog} dismiss={dismiss} open={open} />
     </>
-  );
+  )
 }

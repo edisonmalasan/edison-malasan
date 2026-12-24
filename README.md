@@ -1,75 +1,23 @@
-# PERSONAL WEBSITE
+# Edison Malasan
 
-# React + TypeScript + Vite
+A React and TypeScript portfolio built with Vite. The site pairs a native scrolling document with an interactive SVG print. No remote fonts or animation runtimes are required.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Local development
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Run `npm run lint` and `npm run build` to check the code and generate the static site in `dist/`. Run `npm run preview` to inspect that build.
 
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
+## Working on the site
 
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+- [Content](src/content.ts) holds projects, technologies, credentials and contact destinations. Keep private repository links out of the rendered interface. Assets live in [public](public).
+- [Print geometry](src/print.ts) samples each shape at matching points. [Opening](src/Opening.tsx) interpolates the resulting cubic curves and positions the print as the O in WORK.
+- [Motion](src/motion.ts) reads each scene’s bounds once per frame and skips offscreen work. The system motion preference removes the pin, loop and scroll transforms. The pause button controls the opening rotation independently.
+- [Viewer](src/Viewer.tsx) uses a native modal dialog for projects, navigation, résumé and booking. The external frames load on demand and have direct links.
+
+## Interaction checks
+
+Scroll forward and backward during the opening reveal. Switch shapes before the previous morph finishes. Try each project filter, open a cover, press Escape during expansion and immediately open another. Check focus restoration and the contact links with the keyboard. Repeat at a narrow viewport and with reduced motion enabled.
